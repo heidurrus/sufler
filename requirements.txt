@@ -1,0 +1,7 @@
+sherpa-onnx==2.0.3
+fastembed>=0.9.1,<0.10
+numpy>=2.0
+sounddevice>=0.5
+fastapi>=0.115
+uvicorn[standard]>=0.30
+markdown-it-py>=3.0

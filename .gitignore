@@ -1,0 +1,14 @@
+# Your scenarios are private by default: nothing in scenarios/ is ever committed.
+scenarios/*
+!scenarios/.gitkeep
+
+# local environment, downloaded models, caches, session transcripts, personal config
+.venv/
+models/
+.cache/
+sessions/
+config.toml
+
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sufler</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0e1116; --panel: #151a21; --panel2: #1b222b; --line: #262f3a; --text: #e8ecf1; --dim: #8b97a6;
+    --mentee: #f3b54a; --coach: #5fb6a8; --ok: #6fcf8e; --warn: #e8894a; --accent: #f3b54a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+         display: flex; flex-direction: column; overflow: hidden; }
+  button, input, select { font: inherit; color: inherit; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { font-weight: 700; letter-spacing: .04em; color: var(--accent); }
+  select, input[type=search] { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; outline: none; }
+  input[type=search] { flex: 1; min-width: 120px; }
+  input[type=search]:focus, select:focus { border-color: var(--accent); }
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--dim); }
+  .btn.on { background: var(--accent); color: #16120a; border-color: var(--accent); font-weight: 600; }
+  kbd { font: 11px ui-monospace, Menlo, monospace; background: #0b0e12; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--dim); margin-left: 5px; }
+  .btn.on kbd { color: #5a4310; background: #ffd78a; border-color: #d99c2c; }
+  .meters { display: flex; gap: 10px; align-items: center; color: var(--dim); font-size: 12px; }
+  .meter { display: flex; align-items: center; gap: 5px; }
+  .bar { width: 46px; height: 6px; background: #0b0e12; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .12s; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); display: inline-block; }
+  .dot.ok { background: var(--ok); } .dot.off { background: var(--warn); }
+
+  main { flex: 1; display: grid; grid-template-columns: minmax(260px, 31%) 1fr; min-height: 0; }
+  #transcript { border-right: 1px solid var(--line); overflow-y: auto; padding: 12px 14px 60px; }
+  .turn { margin: 0 0 9px; padding-left: 10px; border-left: 3px solid var(--line); cursor: pointer; }
+  .turn:hover { background: #ffffff08; }
+  .turn.mentee { border-color: var(--mentee); }
+  .turn.coach { border-color: var(--coach); color: var(--dim); }
+  .turn .who { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--dim); }
+  .turn.partial { opacity: .62; font-style: italic; }
+  .turn .tag { font-size: 11px; color: var(--dim); margin-left: 6px; text-transform: none; letter-spacing: 0; }
+  .empty { color: var(--dim); padding: 30px 10px; text-align: center; }
+
+  #right { overflow-y: auto; padding: 16px 20px 60px; position: relative; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  #main { padding: 18px 22px 14px; border-left: 4px solid var(--accent); min-height: 180px; }
+  #main.flash { animation: flash .9s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 3px var(--accent); background: #2a2413; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  #main.prelim { border-left-style: dashed; }
+  .crumb { color: var(--dim); font-size: 12.5px; margin-bottom: 2px; }
+  .title { font-size: 21px; font-weight: 650; margin: 0 0 8px; }
+  .body { font-size: 18px; line-height: 1.55; }
+  .body p { margin: 0 0 10px; } .body ul, .body ol { margin: 0 0 10px; padding-left: 22px; } .body li { margin-bottom: 4px; }
+  .body strong { color: #fff3d6; }
+  .body table { border-collapse: collapse; margin: 6px 0 12px; font-size: 16px; } .body th, .body td { border: 1px solid var(--line); padding: 4px 9px; text-align: left; }
+  .body code { background: #0b0e12; padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  .body blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--line); color: #cfd6df; }
+  .meta { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); color: var(--dim); font-size: 12.5px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .badge { border: 1px solid var(--line); border-radius: 20px; padding: 0 8px; }
+  .kind { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 1px 8px; border-radius: 5px; margin-right: 8px; }
+  .kind.k0 { background: #3a3320; color: #f3b54a; } .kind.k1 { background: #1d3240; color: #7cc4ee; } .kind.k2 { background: #45202a; color: #ff8fa3; } .kind.k3 { background: #33254a; color: #c3a2f5; } .kind.k4 { background: #1f3a2b; color: #7fd6a0; } .kind.k5 { background: #262f3a; color: #aab6c5; } .kind.k6 { background: #3d2b1c; color: #f0a35e; } .kind.k7 { background: #17383a; color: #6fd3d0; }
+  .badge.llm { color: var(--ok); border-color: #2f5a3f; } .badge.weak { color: var(--warn); border-color: #5c3a22; }
+
+  h3 { font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); margin: 18px 2px 8px; font-weight: 600; }
+  #alts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .alt { padding: 11px 14px; cursor: pointer; position: relative; max-height: 190px; overflow: hidden; }
+  .alt:hover { border-color: var(--accent); }
+  .alt .title { font-size: 15.5px; margin-bottom: 4px; padding-right: 26px; }
+  .alt .body { font-size: 14px; line-height: 1.45; color: #c9d1db; }
+  .alt::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 36px; background: linear-gradient(transparent, var(--panel)); }
+  .alt .num { position: absolute; top: 9px; right: 10px; }
+
+  #results { position: absolute; inset: 0; background: var(--bg); padding: 14px 20px 60px; overflow-y: auto; display: none; }
+  #results.open { display: block; }
+  .res { padding: 9px 13px; margin-bottom: 8px; cursor: pointer; }
+  .res:hover, .res.sel { border-color: var(--accent); }
+  .res .title { font-size: 15.5px; margin: 0; } .res .sum { color: var(--dim); font-size: 13.5px; }
+  .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-right: -6px; }
+  #scenario { max-width: 300px; font-weight: 600; border-color: #4a3f22; }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 380px; max-width: 92vw; background: var(--panel); border-left: 1px solid var(--line);
+            box-shadow: -18px 0 40px #0008; padding: 16px 18px 70px; overflow-y: auto; transform: translateX(105%); transition: transform .16s; z-index: 20; }
+  #drawer.open { transform: none; }
+  #drawer h2 { margin: 0 0 14px; font-size: 16px; display: flex; align-items: center; }
+  #drawer h2 .sp { flex: 1; }
+  .field { margin-bottom: 16px; }
+  .field > label { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-bottom: 5px; }
+  .field select, .field input[type=range] { width: 100%; }
+  .field .hint { color: var(--dim); font-size: 12.5px; margin-top: 4px; line-height: 1.35; }
+  .seg { display: flex; gap: 6px; } .seg .btn { flex: 1; text-align: center; }
+  .warn { background: #3d2b1c; color: #f0a35e; border-radius: 7px; padding: 8px 10px; font-size: 13px; margin-bottom: 14px; display: none; }
+  .warn.on { display: block; }
+  .path { font: 12px ui-monospace, Menlo, monospace; color: #c9d1db; word-break: break-all; background: #0b0e12; border-radius: 6px; padding: 6px 8px; }
+  #next { display: none; margin-top: 12px; padding: 9px 14px; border: 1px dashed #5a4a22; border-radius: 10px; background: #1d1a12; cursor: pointer; align-items: center; gap: 10px; }
+  #next.on { display: flex; }
+  #next .tag2 { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  #next .t { font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #next .q { color: var(--dim); font-size: 12.5px; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #main.none { border-left-color: #e8894a; }
+  .nobanner { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: #3d2b1c; color: #f0a35e; padding: 2px 9px; border-radius: 5px; margin-bottom: 8px; }
+  .logdot { color: #ff8fa3; font-size: 12px; display: none; } .logdot.on { display: inline; }
+  footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 5px 14px; font-size: 12px; color: var(--dim); background: var(--panel); border-top: 1px solid var(--line); display: flex; gap: 16px; }
+  footer .sp { flex: 1; }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">SUFLER</span>
+  <span class="lbl">Scenario</span>
+  <select id="scenario" title="Cards are searched only inside the selected scenario"></select>
+  <input id="q" type="search" placeholder="Search the scenario by hand…  ( / )" autocomplete="off">
+  <div class="meters" id="meters"></div>
+  <span class="meters" title="Local LLM referee"><span class="dot" id="llmdot"></span><span id="llmtxt">LLM</span></span>
+  <span class="logdot" id="logdot" title="This session is being written to the sessions folder">● log</span>
+  <button class="btn" id="clear" title="Clear the transcript and the conversation context. Shift+click also clears the card.">Clear<kbd>C</kbd></button>
+  <button class="btn" id="pin" title="Keep the current card on screen">Pin<kbd>P</kbd></button>
+  <button class="btn" id="pause" title="Stop listening">Pause<kbd>M</kbd></button>
+  <button class="btn" id="gear" title="Settings">Settings<kbd>,</kbd></button>
+</header>
+<main>
+  <section id="transcript"><div class="empty" id="tempty">Waiting for speech…</div></section>
+  <section id="right">
+    <div class="card" id="main"><div class="empty">The card for the mentee's question will appear here.<br>Press <kbd>/</kbd> to search by hand, <kbd>B</kbd> to browse all cards.</div></div>
+    <div id="next" title="Press Space to show it now"><span class="tag2">Next</span><span class="t" id="nextT"></span><span class="q" id="nextQ"></span><kbd>Space</kbd></div>
+    <h3 id="altsh" style="display:none">Could also be</h3>
+    <div id="alts"></div>
+    <div id="results"></div>
+  </section>
+</main>
+<aside id="drawer">
+  <h2>Settings<span class="sp"></span><button class="btn" id="closeDrawer">Close<kbd>Esc</kbd></button></h2>
+  <div class="warn" id="warn"></div>
+  <div class="field">
+    <label>Call audio (the other side)</label>
+    <select id="setMentee"></select>
+    <div class="hint">The input that carries the call. With BlackHole set up, pick BlackHole.</div>
+  </div>
+  <div class="field">
+    <label>My microphone</label>
+    <select id="setCoach"></select>
+    <div class="hint">Optional. Adds your own lines to the transcript.</div>
+  </div>
+  <div class="field">
+    <label>Cards react to</label>
+    <div class="seg"><button class="btn" data-trigger="mentee">Call audio only</button><button class="btn" data-trigger="all">Any voice</button></div>
+  </div>
+  <div class="field">
+    <label>New card appears</label>
+    <div class="seg"><button class="btn" data-mode="auto">By itself</button><button class="btn" data-mode="manual">When I press Space</button></div>
+    <div class="hint">Either way a card changes once per question, after the person has finished speaking.</div>
+  </div>
+  <div class="field">
+    <label>A card stays at least: <span id="holdVal"></span></label>
+    <input type="range" id="setHold" min="0" max="15" step="1">
+    <div class="hint">A card that arrives sooner waits as “Next”.</div>
+  </div>
+  <div class="field">
+    <label>Card switching: <span id="thrVal"></span></label>
+    <input type="range" id="setThr" min="0.2" max="1.0" step="0.05">
+    <div class="hint">Left: switch on weaker matches. Right: switch only when sure, the rest goes to “Maybe”.</div>
+  </div>
+  <div class="field">
+    <label>LLM referee</label>
+    <div class="seg"><button class="btn" data-router="1">On</button><button class="btn" data-router="0">Off</button></div>
+    <div class="hint" id="llmHint"></div>
+  </div>
+  <div class="field">
+    <label>LLM-written questions</label>
+    <div class="seg"><button class="btn" data-mix="0">Only where a card has none</button><button class="btn" data-mix="1">Add to all cards</button></div>
+    <div class="hint">Hand-written questions are more precise. Changing this rebuilds the index.</div>
+  </div>
+  <div class="field">
+    <label>Session log</label>
+    <div class="seg"><button class="btn" data-log="1">Save</button><button class="btn" data-log="0">Don't save</button></div>
+    <div class="hint">Every heard line and what was shown for it, for finding misses afterwards. Tell the other side before saving. <span id="sessDir"></span></div>
+    <div class="seg" style="margin-top:6px"><button class="btn" id="openSess">Open log folder</button></div>
+  </div>
+  <div class="field">
+    <label>Scenario files</label>
+    <div class="path" id="scenDir"></div>
+    <div class="hint">One Markdown file per scenario: headings become cards. Add a file here, or put it into the folder and reload.</div>
+    <div class="seg" style="margin-top:8px"><button class="btn" id="addFile">Add file…</button><button class="btn" id="openScen">Open folder</button></div>
+    <div class="seg" style="margin-top:6px"><button class="btn" id="reload">Reload scenarios</button><button class="btn" id="rescan">Rescan audio devices</button></div>
+    <input type="file" id="filePick" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple style="display:none">
+    <div class="hint" id="progress"></div>
+  </div>
+</aside>
+<footer>
+  <span id="stat">connecting…</span><span class="sp"></span>
+  <span><kbd>Space</kbd> take next</span><span><kbd>1</kbd><kbd>2</kbd> switch card</span><span><kbd>←</kbd> previous card</span><span><kbd>B</kbd> browse</span><span><kbd>C</kbd> clear</span><span><kbd>Esc</kbd> close</span>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+let cards = [], ws, mainDec = null, nextDec = null, hist = [], pinned = false, paused = false, results = [], sel = 0, settings = {};
+const partialEls = {};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = e => handle(JSON.parse(e.data));
+  ws.onclose = () => { $('stat').textContent = 'disconnected — is sufler still running?'; setTimeout(connect, 1500); };
+}
+const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+
+function handle(m) {
+  if (m.type === 'init') {
+    cards = m.cards; pinned = m.pinned; paused = m.paused;
+    for (const k in groupHue) delete groupHue[k];
+    cards.forEach(c => { if (c.path[0]) hue(c); });
+    const s = $('scenario'); s.innerHTML = '';
+    if (m.scenarios.length > 1) s.add(new Option(`All scenarios (${cards.length} cards)`, ''));
+    m.scenarios.forEach(x => s.add(new Option(`${x.title} (${x.cards})`, x.name)));
+    s.value = m.active.length === 1 ? m.active[0] : '';
+    $('llmdot').className = 'dot ' + (m.llm ? 'ok' : 'off');
+    $('llmtxt').textContent = m.llm ? m.llm_model : 'LLM off';
+    $('llmtxt').title = m.llm ? 'Local LLM double-checks every card' : 'Ollama is not running: only fast search is used';
+    mainDec = m.main; nextDec = m.next; hist = []; renderMain(); renderNext(); syncButtons();
+    if (m.settings) applySettings(m.settings);
+    if (!m.questions) $('stat').textContent = 'No anticipated questions in the index (Ollama was off at build time): matching is weaker.';
+  } else if (m.type === 'partial') {
+    let el = partialEls[m.source];
+    if (!el) { el = addTurn(m.source, '', true); partialEls[m.source] = el; }
+    el.querySelector('.txt').textContent = m.text; scrollT();
+  } else if (m.type === 'final') {
+    const el = partialEls[m.source] || addTurn(m.source, '', false);
+    delete partialEls[m.source];
+    el.classList.remove('partial'); el.dataset.utt = m.utt; el.querySelector('.txt').textContent = m.text; scrollT();
+  } else if (m.type === 'card') {
+    if (m.slot === 'main') {
+      if (mainDec && m.dec && m.flash && !(mainDec.i === m.dec.i && !m.dec.none)) hist.push(mainDec);
+      mainDec = m.dec; renderMain(m.flash);
+      if (m.dec && m.dec.utt) tagTurn(m.dec.utt, m.dec.none ? '∅ not in the script' : m.dec.via === 'llm' ? '● LLM' : '●');
+    } else { nextDec = m.dec; renderNext(); if (m.dec && m.dec.utt) tagTurn(m.dec.utt, '◌ next'); }
+  } else if (m.type === 'thinking') {
+    tagTurn(m.utt, m.done ? '' : '…');
+  } else if (m.type === 'cleared') {
+    $('transcript').innerHTML = '<div class="empty" id="tempty">Waiting for speech…</div>';
+    for (const k in partialEls) delete partialEls[k];
+    nextDec = null; renderNext();
+    if (m.card) { mainDec = null; hist = []; pinned = m.pinned; renderMain(); syncButtons(); }
+  } else if (m.type === 'settings') {
+    applySettings(m);
+  } else if (m.type === 'progress') {
+    $('progress').textContent = m.text; $('progress').style.color = m.error ? 'var(--warn)' : '';
+    if (!m.done) $('stat').textContent = m.text;
+  } else if (m.type === 'added') {
+    if (m.ok) { $('progress').textContent = `Added ${m.name}. Reloading…`; $('progress').style.color = ''; }
+    else if (m.exists && pendingFiles[m.name] !== undefined && confirm(`${m.name} already exists. Replace it?`)) send({cmd: 'add_scenario', name: m.name, text: pendingFiles[m.name], overwrite: true});
+    else { $('progress').textContent = m.error || 'Could not add the file.'; $('progress').style.color = 'var(--warn)'; }
+  } else if (m.type === 'opened') {
+    if (!m.ok) { $('progress').textContent = 'Could not open ' + m.path; $('progress').style.color = 'var(--warn)'; }
+  } else if (m.type === 'results') {
+    results = m.hits; sel = 0; renderResults();
+  } else if (m.type === 'state') {
+    pinned = m.pinned; paused = m.paused; syncButtons();
+  } else if (m.type === 'status') {
+    $('meters').innerHTML = m.sources.map(s => `<span class="meter" title="${esc(s.error || '')}">${s.label === 'mentee' ? 'call' : 'you'}<span class="bar"><i style="width:${s.error ? 100 : Math.round(s.level * 100)}%;${s.error ? 'background:var(--warn)' : ''}"></i></span></span>`).join('');
+    if (!m.reloading) $('stat').textContent = (m.paused ? 'PAUSED · ' : '') + `speech ${m.stt_ms} ms · search ${m.search_ms} ms` + (m.llm_ms ? ` · LLM ${m.llm_ms} ms` : '');
+  }
+}
+
+function addTurn(source, text, partial) {
+  $('tempty')?.remove();
+  const el = document.createElement('div');
+  el.className = `turn ${source}` + (partial ? ' partial' : '');
+  el.innerHTML = `<div class="who">${source === 'mentee' ? 'Mentee' : 'You'}<span class="tag"></span></div><div class="txt"></div>`;
+  el.querySelector('.txt').textContent = text;
+  el.onclick = () => { $('q').value = el.querySelector('.txt').textContent; doSearch(); };
+  el.title = 'Click to search the cards for this line';
+  $('transcript').appendChild(el);
+  while ($('transcript').children.length > 300) $('transcript').firstChild.remove();
+  return el;
+}
+function tagTurn(utt, t, add) { const el = document.querySelector(`.turn[data-utt="${utt}"] .tag`); if (el) el.textContent = add && el.textContent ? el.textContent + ' · ' + t : t; }
+function scrollT() { const t = $('transcript'); if (t.scrollHeight - t.scrollTop - t.clientHeight < 240) t.scrollTop = t.scrollHeight; }
+
+const groupHue = {};   // scenario -> {group label -> colour slot}, in order of first appearance
+function hue(c) { const m = groupHue[c.scenario] || (groupHue[c.scenario] = {}); const g = c.path[0]; if (!(g in m)) m[g] = Object.keys(m).length % 8; return m[g]; }
+function cardHead(c) { const g = c.path[0] || ''; return `<div class="crumb">${esc(c.scenario_title)}</div><div class="title">${g ? `<span class="kind k${hue(c)}">${esc(g)}</span>` : ''}${esc(c.title)}</div>`; }
+const EMPTY = `<div class="empty">The card for the next question will appear here.<br>Press <kbd>/</kbd> to search by hand, <kbd>B</kbd> to browse all cards.</div>`;
+function renderMain(flash) {
+  const el = $('main'), d = mainDec;
+  el.classList.toggle('none', !!(d && d.none));
+  if (!d || (d.i === null && !d.none) || (d.i !== null && !cards[d.i])) { el.innerHTML = EMPTY; renderAlts([]); return; }
+  const heard = d.query ? `<span>heard: “${esc(d.query.length > 120 ? '…' + d.query.slice(-120) : d.query)}”</span>` : '';
+  if (d.none) {
+    const fb = d.fallback !== null && cards[d.fallback] ? cards[d.fallback] : null;
+    el.innerHTML = `<span class="nobanner">Not in the script</span>` + (fb ? `<div class="title">${esc(fb.title)}</div><div class="body">${fb.html}</div>`
+      : `<div class="title">No scripted answer for this</div><div class="body"><p>Nothing in the scenario answers it. Do not invent facts or numbers: deflect, or send them to the person who would know.</p></div>`)
+      + `<div class="meta">${d.asked_llm ? '<span class="badge">LLM found no card</span>' : ''}${heard}</div>`;
+    renderAlts(d.alts, 'Closest cards, in case it was one of these');
+  } else {
+    const c = cards[d.i];
+    const badge = d.via === 'hand' ? '<span class="badge">picked by hand</span>' : d.via === 'llm' ? '<span class="badge llm">picked by LLM</span>'
+      : d.asked_llm ? '<span class="badge llm">✓ LLM agrees</span>' : `<span class="badge">match ${Math.round(Math.max(0, Math.min(1, d.conf || 0)) * 100)}%</span>`;
+    el.innerHTML = cardHead(c) + `<div class="body">${c.html}</div><div class="meta">${badge}${heard}${d.matched ? `<span>≈ “${esc(d.matched)}”</span>` : ''}</div>`;
+    renderAlts(d.alts, 'Could also be');
+  }
+  if (flash) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); $('right').scrollTop = 0; }
+}
+let alts = [];
+function renderAlts(list, label) {
+  alts = (list || []).filter(h => cards[h.i]);
+  $('altsh').style.display = alts.length ? '' : 'none';
+  if (label) $('altsh').textContent = label;
+  $('alts').innerHTML = alts.map((h, n) => { const c = cards[h.i]; return `<div class="card alt" data-i="${h.i}"><kbd class="num">${n + 1}</kbd>${cardHead(c)}<div class="body">${c.html}</div></div>`; }).join('');
+  document.querySelectorAll('.alt').forEach(a => a.onclick = () => pick(+a.dataset.i));
+}
+function renderNext() {
+  const d = nextDec; $('next').classList.toggle('on', !!d);
+  if (!d) return;
+  $('nextT').textContent = d.none ? 'Not in the script' : (cards[d.i] ? [cards[d.i].path[0], cards[d.i].title].filter(Boolean).join(' · ') : '');
+  $('nextQ').textContent = d.query ? '“' + d.query + '”' : '';
+}
+function pick(i) {
+  if (mainDec && mainDec.i === i && !mainDec.none) return;
+  const rest = alts.filter(h => h.i !== i); if (mainDec && mainDec.i !== null && !mainDec.none) rest.unshift({i: mainDec.i});
+  send({cmd: 'pick', i, alts: rest.slice(0, 2)});
+}
+function back() { if (!hist.length) return; const d = hist.pop(); if (d.i !== null && !d.none) { const keep = hist.length; send({cmd: 'pick', i: d.i, alts: d.alts || []}); setTimeout(() => { hist.length = keep; }, 300); } }
+
+function fillSelect(el, names, current, none) {
+  el.innerHTML = '';
+  if (none) el.add(new Option(none, ''));
+  names.forEach(n => el.add(new Option(n, n)));
+  if (current && !names.includes(current)) el.add(new Option(current, current));
+  el.value = current || '';
+}
+function applySettings(st) {
+  settings = st;
+  fillSelect($('setMentee'), st.devices, st.mentee_device, st.dry_run ? 'Dry run from a file' : null);
+  fillSelect($('setCoach'), st.devices.filter(n => n !== st.mentee_device), st.coach_device, 'Not used');
+  $('setMentee').disabled = $('setCoach').disabled = st.dry_run;
+  document.querySelectorAll('[data-trigger]').forEach(b => b.classList.toggle('on', b.dataset.trigger === st.trigger));
+  document.querySelectorAll('[data-router]').forEach(b => { b.classList.toggle('on', (b.dataset.router === '1') === (st.llm_router && st.llm_available)); b.disabled = !st.llm_available; });
+  $('llmHint').textContent = st.llm_available ? `${st.llm_model} double-checks every card and can overrule the search.` : 'Ollama is not running or the model is not pulled, so only the fast search is used.';
+  $('llmdot').className = 'dot ' + (st.llm_available && st.llm_router ? 'ok' : 'off');
+  $('llmtxt').textContent = st.llm_available ? (st.llm_router ? st.llm_model : 'LLM paused') : 'LLM off';
+  $('setThr').value = st.show_threshold; $('thrVal').textContent = st.show_threshold <= 0.35 ? 'eager' : st.show_threshold >= 0.7 ? 'cautious' : 'balanced';
+  $('scenDir').textContent = st.scenarios_dir;
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === st.card_mode));
+  document.querySelectorAll('[data-mix]').forEach(b => b.classList.toggle('on', (b.dataset.mix === '1') === st.mix_generated_questions));
+  document.querySelectorAll('[data-log]').forEach(b => b.classList.toggle('on', (b.dataset.log === '1') === st.save_log));
+  $('logdot').classList.toggle('on', st.save_log); $('sessDir').textContent = st.save_log ? 'Folder: ' + st.sessions_dir : '';
+  $('setHold').value = st.hold_seconds; $('holdVal').textContent = st.hold_seconds + ' s';
+  $('warn').textContent = st.warning || ''; $('warn').classList.toggle('on', !!st.warning);
+  $('reload').disabled = st.reloading;
+}
+function toggleDrawer(on) { const d = $('drawer'); const open = on === undefined ? !d.classList.contains('open') : on; d.classList.toggle('open', open); if (open) send({cmd: 'settings'}); }
+let timer;
+function doSearch() { clearTimeout(timer); const q = $('q').value.trim(); if (!q) { browse(); return; } timer = setTimeout(() => send({cmd: 'search', q}), 120); $('results').classList.add('open'); }
+function browse() { results = cards.map((c, i) => ({i})).filter(h => !$('scenario').value || cards[h.i].scenario === $('scenario').value); sel = -1; renderResults(true); $('results').classList.add('open'); }
+function renderResults(all) {
+  $('results').innerHTML = `<h3 style="margin-top:0">${all ? 'All cards' : 'Search results'} — Enter opens the first, Esc closes</h3>` + results.map((h, n) => { const c = cards[h.i]; return `<div class="card res ${n === sel ? 'sel' : ''}" data-i="${h.i}"><div class="crumb">${esc([c.scenario_title, ...c.path].join(' › '))}</div><div class="title">${esc(c.title)}</div><div class="sum">${esc(c.summary || '')}</div></div>`; }).join('');
+  document.querySelectorAll('.res').forEach(a => a.onclick = () => { pick(+a.dataset.i); closeResults(); });
+}
+function closeResults() { $('results').classList.remove('open'); $('q').value = ''; $('q').blur(); }
+function syncButtons() { $('pin').classList.toggle('on', pinned); $('pause').classList.toggle('on', paused); $('pause').firstChild.textContent = paused ? 'Paused' : 'Pause'; }
+
+$('q').addEventListener('input', doSearch);
+$('q').addEventListener('focus', () => { if (!$('q').value) browse(); });
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && results.length) { pick(results[Math.max(0, sel)].i); closeResults(); }
+  else if (e.key === 'ArrowDown') { sel = Math.min(results.length - 1, sel + 1); renderResults(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); renderResults(); e.preventDefault(); }
+  else if (e.key === 'Escape') closeResults();
+  e.stopPropagation();
+});
+$('pin').onclick = () => send({cmd: 'pin', on: !pinned});
+$('clear').onclick = e => send({cmd: 'clear', card: e.shiftKey});
+$('gear').onclick = () => toggleDrawer();
+$('closeDrawer').onclick = () => toggleDrawer(false);
+$('setMentee').onchange = () => send({cmd: 'set', mentee_device: $('setMentee').value});
+$('setCoach').onchange = () => send({cmd: 'set', coach_device: $('setCoach').value});
+document.querySelectorAll('[data-trigger]').forEach(b => b.onclick = () => send({cmd: 'set', trigger: b.dataset.trigger}));
+document.querySelectorAll('[data-router]').forEach(b => b.onclick = () => send({cmd: 'set', llm_router: b.dataset.router === '1'}));
+$('setThr').oninput = () => { $('thrVal').textContent = (+$('setThr').value).toFixed(2); };
+$('setThr').onchange = () => send({cmd: 'set', show_threshold: +$('setThr').value});
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => send({cmd: 'set', card_mode: b.dataset.mode}));
+document.querySelectorAll('[data-mix]').forEach(b => b.onclick = () => send({cmd: 'set', mix_generated_questions: b.dataset.mix === '1'}));
+document.querySelectorAll('[data-log]').forEach(b => b.onclick = () => send({cmd: 'set', save_log: b.dataset.log === '1'}));
+$('setHold').oninput = () => { $('holdVal').textContent = $('setHold').value + ' s'; };
+$('setHold').onchange = () => send({cmd: 'set', hold_seconds: +$('setHold').value});
+$('next').onclick = () => send({cmd: 'take'});
+const pendingFiles = {};
+async function addFiles(files) {
+  for (const f of files) {
+    if (!/\.(md|markdown|txt)$/i.test(f.name)) { $('progress').textContent = `${f.name}: only .md or .txt files.`; $('progress').style.color = 'var(--warn)'; continue; }
+    const text = await f.text(); const name = f.name.replace(/\.(markdown|txt)$/i, '.md');
+    pendingFiles[name] = text; send({cmd: 'add_scenario', name, text});
+  }
+}
+$('addFile').onclick = () => $('filePick').click();
+$('filePick').onchange = () => { addFiles([...$('filePick').files]); $('filePick').value = ''; };
+$('openScen').onclick = () => send({cmd: 'open_folder', which: 'scenarios'});
+$('openSess').onclick = () => send({cmd: 'open_folder', which: 'sessions'});
+document.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); toggleDrawer(true); addFiles([...e.dataTransfer.files]); } });
+$('reload').onclick = () => { $('progress').textContent = 'Reloading…'; send({cmd: 'reload'}); };
+$('rescan').onclick = () => send({cmd: 'set', rescan: true});
+$('pause').onclick = () => send({cmd: 'pause', on: !paused});
+$('scenario').onchange = () => send({cmd: 'scenario', names: $('scenario').value ? [$('scenario').value] : null});
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT' || e.target.type === 'range') return;
+  if (e.key === '/') { $('q').focus(); e.preventDefault(); }
+  else if (e.key === 'b' || e.key === 'B') { $('q').focus(); e.preventDefault(); }
+  else if (e.key === 'p' || e.key === 'P') send({cmd: 'pin', on: !pinned});
+  else if (e.key === 'c' || e.key === 'C') send({cmd: 'clear', card: e.shiftKey});
+  else if (e.key === ',') toggleDrawer();
+  else if (e.key === 'm' || e.key === 'M') send({cmd: 'pause', on: !paused});
+  else if (['1', '2', '3'].includes(e.key) && alts[+e.key - 1]) pick(alts[+e.key - 1].i);
+  else if (e.key === ' ') { if (nextDec) send({cmd: 'take'}); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft') back();
+  else if (e.key === 'Escape') { closeResults(); toggleDrawer(false); }
+});
+connect();
+</script>
+</body>
+</html>

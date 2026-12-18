@@ -1,0 +1,29 @@
+# Copy to config.toml and change what you need. Everything here is optional.
+
+scenarios_dir = "scenarios"          # folder with your .md scenarios (absolute path is fine too)
+
+# --- audio ---
+mentee_device = "BlackHole"          # part of the input device name that carries the call audio
+coach_device  = ""                   # part of your microphone's name, e.g. "MacBook Pro Microphone"; "" = don't transcribe yourself
+trigger       = "mentee"             # "mentee": only the call audio shows cards; "all": any voice does
+
+# --- cards on screen (all of this is also in the Settings panel) ---
+card_mode    = "auto"                # "auto": a new question's card appears by itself; "manual": it waits for Space
+hold_seconds = 5                     # a card stays at least this long; a faster one waits as "Next"
+
+# --- matching ---
+show_threshold = 0.5                 # lower = cards switch more eagerly, higher = more "maybe" suggestions
+hint_threshold = 0.15
+questions_per_card = 14              # anticipated questions the local LLM writes per card
+mix_generated_questions = false      # false: the LLM writes questions only for cards that have no hand-written ones
+
+# --- local LLM (Ollama) ---
+llm_model  = "gemma3:4b"             # any small model you have pulled; ~3 GB is the sweet spot on 16 GB
+llm_router = true                    # the LLM double-checks the card after every question
+
+# --- speech ---
+stt_threads     = 4
+vad_min_silence = 0.8                # seconds of silence that end an utterance
+merge_gap       = 1.6                # a pause shorter than this inside one question does not split it
+
+port = 8765
