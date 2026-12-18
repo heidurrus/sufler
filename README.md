@@ -166,3 +166,7 @@ Internet is needed only to download models during install. The transcript lives 
 ## Status
 
 English only. Built and tested on Linux with synthesized and recorded speech; audio capture through BlackHole and the Ollama referee have had little real-world use so far. Do a dry run before a session that matters.
+
+## License
+
+The code is under the MIT License, see [LICENSE](LICENSE). The speech, embedding and LLM models are not part of this repository: the installer downloads them, and each comes under its own licence.
